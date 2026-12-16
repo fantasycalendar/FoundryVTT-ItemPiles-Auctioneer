@@ -1,6 +1,6 @@
 <script>
 
-	import { ApplicationShell } from "#runtime/svelte/component/core";
+	import { ApplicationShell } from "#runtime/svelte/component/application";
 	import { getContext, onDestroy, setContext } from 'svelte';
 	import { createStore } from "./auctioneer-store.js";
 	import Tabs from "./Tabs.svelte";

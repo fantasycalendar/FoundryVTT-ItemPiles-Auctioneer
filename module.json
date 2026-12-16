@@ -3,11 +3,11 @@
   "title": "Item Piles: Auctioneer",
   "description": "This module extends the Item Piles module to add support for an auctioneer NPC where players can buy and sell items among each other.",
   "version": "100.0.0",
-  "library": "false",
+  "library": false,
   "compatibility": {
-    "minimum": "12",
-    "verified": "12",
-    "maximum": "12"
+    "minimum": "13",
+    "verified": "14",
+    "maximum": "14"
   },
   "authors": [
     {
@@ -18,10 +18,10 @@
   ],
   "packs": [],
   "esmodules": [
-    "module.js"
+    "dist/item_piles_auctioneer.js"
   ],
   "styles": [
-    "style.css"
+    "dist/item_piles_auctioneer.css"
   ],
   "languages": [],
   "relationships": {
@@ -31,12 +31,8 @@
         "type": "module",
         "compatibility": {
           "minimum": "3.0.10",
-          "verified": "3.0.10"
+          "verified": "3.4.0"
         }
-      },
-      {
-        "id": "socketlib",
-        "type": "module"
       }
     ]
   },
