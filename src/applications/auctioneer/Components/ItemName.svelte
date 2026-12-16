@@ -8,7 +8,7 @@
 	const store = getContext("store");
 	const flagStore = store.auctioneerFlags;
 
-	$: canInspectItems = $flagStore.canInspectItem || game.user.isGM;
+	$: canInspectItems = $flagStore.canInspectItems || game.user.isGM;
 
 	const item = auction.item;
 	const quantity = auction.quantity;

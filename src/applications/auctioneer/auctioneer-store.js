@@ -346,7 +346,7 @@ export function createStore(auctioneer) {
 			id: foundry.utils.randomID(),
 			userId: game.userId,
 			actorUuid: targetActor.uuid,
-			auctionUuid: existingBids?.[existingBidForAuctionIndex]?.uuid ?? auction.uuid,
+			auctionUuid: existingBids?.[existingBidForAuctionIndex]?.auctionUuid ?? auction.uuid,
 			price: bidPaymentData.basePriceString,
 			date: lib.evaluateFoundryTime(auctioneer)
 		});
@@ -471,7 +471,7 @@ export function createStore(auctioneer) {
 
 	function unsubscribe() {
 		Hooks.off("updateUser", userHookId);
-		Hooks.off("simple-calendar-date-time-change", calendarHookId);
+		Hooks.off("updateWorldTime", calendarHookId);
 		actorDocUnsubscribe();
 		actorUuidUnsubscribe();
 		auctioneerUnsubscribe();
@@ -633,8 +633,8 @@ export function createStore(auctioneer) {
 
 		if (actor && itemsToCreate.length) {
 			await lib.addItems(actor, itemsToCreate);
-			if(itemsToCreate.length > 1){
-				ui.notifications.info(`${itemsToCreate[0].name} was added to ${actor.name}`);
+			if(itemsToCreate.length === 1){
+				ui.notifications.info(`${itemsToCreate[0].item.name} was added to ${actor.name}`);
 			}else {
 				ui.notifications.info(`${itemsToCreate.length} items were added to ${actor.name}`);
 			}
@@ -760,8 +760,8 @@ export function createStore(auctioneer) {
 
 		if (actor && itemsToCreate.length) {
 			await lib.addItems(actor, itemsToCreate);
-			if(itemsToCreate.length > 1){
-				ui.notifications.info(`${itemsToCreate[0].name} was added to ${actor.name}`);
+			if(itemsToCreate.length === 1){
+				ui.notifications.info(`${itemsToCreate[0].item.name} was added to ${actor.name}`);
 			}else {
 				ui.notifications.info(`${itemsToCreate.length} items were added to ${actor.name}`);
 			}
@@ -799,7 +799,7 @@ export function createStore(auctioneer) {
 		if (actor && successfulAuctionCurrencies.length) {
 			let totalFee = "";
 			let totalCurrenciesToAdd = "";
-			const auctionFee = Math.max(0, Number(flags.auctionFee) ?? 0);
+			const auctionFee = Math.max(0, Number(flags.auctionFee) || 0);
 			for (const { price, deposit } of successfulAuctionCurrencies) {
 
 				if (auctionFee) {
@@ -836,6 +836,7 @@ export function createStore(auctioneer) {
 	async function cancelAuctions(auctions) {
 
 		const auctionsToCancel = auctions.filter(auction => auction.user === game.user && !auction.claimed && !auction.toMigrate && !auction.won);
+		if (!auctionsToCancel.length) return false;
 		const actor = get(actorDoc);
 		const flags = get(auctioneerFlags);
 
@@ -870,8 +871,8 @@ export function createStore(auctioneer) {
 
 		if (actor && itemsToCreate.length) {
 			await lib.addItems(actor, itemsToCreate);
-			if(itemsToCreate.length > 1){
-				ui.notifications.info(`Auction cancelled - ${itemsToCreate[0].name} was added to ${actor.name}`);
+			if(itemsToCreate.length === 1){
+				ui.notifications.info(`Auction cancelled - ${itemsToCreate[0].item.name} was added to ${actor.name}`);
 			}else {
 				ui.notifications.info(`Auction cancelled - ${itemsToCreate.length} items were added to ${actor.name}`);
 			}
@@ -886,6 +887,10 @@ export function createStore(auctioneer) {
 	async function relistAuction(auction) {
 		const existingAuctions = lib.getUserAuctions();
 		const indexToRefresh = existingAuctions.findIndex(existingAuction => existingAuction.uuid === auction.uuid);
+		if (indexToRefresh === -1) {
+			ui.notifications.warn(`The auction for ${auction.item.name} cannot be relisted, as it no longer exists.`);
+			return false;
+		}
 		const duplicatedAuction = foundry.utils.deepClone(existingAuctions[indexToRefresh]);
 		existingAuctions[indexToRefresh].claimed = true;
 		duplicatedAuction.id = foundry.utils.randomID();
