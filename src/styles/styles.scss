@@ -34,6 +34,12 @@
   padding: 0.15rem;
   --tjs-app-overflow: visible;
 
+  // The shell of the runtime clips the window with "contain: layout style paint", which cuts off
+  // the actor dropdown that opens below the window; the overflow above already allows it.
+  &.window-app.sheet {
+    contain: layout style;
+  }
+
   &.sheet {
     max-width: 1000px;
     max-height: var(--item-piles-auctioneer-ui-height);
