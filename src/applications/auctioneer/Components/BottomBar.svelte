@@ -18,6 +18,7 @@
 
 	function getValidActors(){
 		validActors = game.actors.filter(actor => {
+			if (actor.id === store.auctioneer.id) return false;
 			return actor.isOwner
 				|| (
 					game.modules.get("item_piles_bankers")?.active
