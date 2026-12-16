@@ -15,9 +15,7 @@
 
 	async function previewItem() {
 		if(!canInspectItems) return false;
-		const cls = auction.item._getSheetClass();
-		const sheet = new cls(auction.item, { editable: false })
-		return sheet._render(true);
+		return auction.item.sheet?.render({ force: true });
 	}
 
 	const color = game.modules.get("rarity-colors")?.active && game.modules.get("rarity-colors")?.api

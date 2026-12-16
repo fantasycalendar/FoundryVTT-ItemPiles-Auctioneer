@@ -61,9 +61,25 @@
 	$: wonAuctions = $store.auctionData.auctions.filter(auction => auction.won.user === game.user);
 	$: failedBids = $store.auctionData.auctions.filter(auction => auction.won && auction.won.user !== game.user);
 
-	const hookId = Hooks.on("userConnected", () => getValidActors());
+	const refreshActors = foundry.utils.debounce(() => getValidActors(), 100);
+
+	const hookIds = [
+		Hooks.on("userConnected", refreshActors),
+		Hooks.on("createActor", refreshActors),
+		Hooks.on("deleteActor", refreshActors),
+		Hooks.on("updateActor", (actor, changes) => {
+			if (foundry.utils.hasProperty(changes, "ownership")
+				|| foundry.utils.hasProperty(changes, "name")
+				|| foundry.utils.hasProperty(changes, "flags.item-piles.data")) {
+				refreshActors();
+			}
+		})
+	];
 	onDestroy(() => {
-		Hooks.off("userConnected", hookId);
+		Hooks.off("userConnected", hookIds[0]);
+		Hooks.off("createActor", hookIds[1]);
+		Hooks.off("deleteActor", hookIds[2]);
+		Hooks.off("updateActor", hookIds[3]);
 	});
 
 </script>

@@ -14,9 +14,7 @@
 
 	async function previewItem() {
 		const item = new Item.implementation(flags.entryItem?.data);
-		const cls = item._getSheetClass();
-		const sheet = new cls(item, { editable: false })
-		return sheet._render(true);
+		return item.sheet?.render({ force: true });
 	}
 
 </script>

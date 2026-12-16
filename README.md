@@ -27,3 +27,9 @@ Like what we've done? Buy us a coffee!
 
 This module allows you to create self-sustained auction houses. Players can create auctions, bid on existing auctions, claim auctions that they have won, renew or renew expired auctions they have created.
 
+## Compatibility
+
+- Foundry VTT v13 and v14 (verified on 14.371).
+- Requires [Item Piles](https://foundryvtt.com/packages/item-piles) 3.0.10 or newer.
+
+The auctioneer window is still a legacy Application V1 application. Foundry deprecated that framework in v13 and will remove it in v16, so the window works on v14 but the interface will have to move to Application V2 before v16.

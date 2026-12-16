@@ -34,7 +34,9 @@
 			? $store.filteredAuctions.slice($store.itemsPerPage * ($store.currentPage - 1), $store.itemsPerPage * $store.currentPage)
 			: $store.filteredAuctions;
 
-		$store.totalPages = Math.max(1, Math.ceil($store.filteredAuctions.length / $store.itemsPerPage));
+		$store.totalPages = $store.itemsPerPage
+			? Math.max(1, Math.ceil($store.filteredAuctions.length / $store.itemsPerPage))
+			: 1;
 
 		if ($store.currentPage > $store.totalPages) {
 			$store.currentPage = $store.totalPages;

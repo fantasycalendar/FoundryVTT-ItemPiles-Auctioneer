@@ -5,7 +5,7 @@
   "version": "100.0.0",
   "library": false,
   "compatibility": {
-    "minimum": "13",
+    "minimum": "14",
     "verified": "14",
     "maximum": "14"
   },
@@ -23,7 +23,13 @@
   "styles": [
     "dist/item_piles_auctioneer.css"
   ],
-  "languages": [],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "languages/en.json"
+    }
+  ],
   "relationships": {
     "requires": [
       {
@@ -36,7 +42,6 @@
       }
     ]
   },
-  "socket": true,
   "url": "https://github.com/fantasycalendar/FoundryVTT-Auctioneer",
   "manifest": "https://github.com/fantasycalendar/FoundryVTT-Auctioneer/releases/latest/download/manifest.json",
   "download": "https://github.com/fantasycalendar/FoundryVTT-Auctioneer/releases/latest/download/module.zip",

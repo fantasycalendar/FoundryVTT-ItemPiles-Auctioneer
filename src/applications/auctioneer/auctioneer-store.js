@@ -9,6 +9,8 @@ import Auctions from "~/applications/auctioneer/Auctions/Auctions.svelte";
 import Winnings from "~/applications/auctioneer/Winnings/Winnings.svelte";
 import Logs from "~/applications/auctioneer/Logs/Logs.svelte";
 
+const DialogV2 = foundry.applications.api.DialogV2;
+
 export function createStore(auctioneer) {
 
 	const store = writable({
@@ -844,8 +846,12 @@ export function createStore(auctioneer) {
 		content += flags.auctionDeposit && auctionsToCancel[0].depositPrice
 			? `<p>You will lose the deposit of <strong>${auctionsToCancel[0].depositPrice}</strong>.</p>`
 			: '';
-		const proceed = await Dialog.confirm({
-			title: "Cancel Auction", content, options: { classes: ["dialog", "item-piles-auctioneer"] }
+		const proceed = await DialogV2.confirm({
+			window: { title: "Cancel Auction" },
+			content,
+			classes: ["dialog", "item-piles-auctioneer"],
+			yes: { default: true },
+			no: { default: false }
 		});
 		if (!proceed) return;
 
@@ -903,42 +909,51 @@ export function createStore(auctioneer) {
 			const depositPriceData = lib.getPriceFromData(duplicatedAuction.depositPrice, actor);
 			if (!depositPriceData.canBuy) {
 				if (game.user.isGM) {
-					const proceed = await Dialog.confirm({
-						title: "Relist Failed Auction",
+					const proceed = await DialogV2.confirm({
+						window: { title: "Relist Failed Auction" },
 						content: `<p>${actor.name} can't afford the deposit of <strong>${duplicatedAuction.depositPrice}</strong> - are you sure you want to relist this auction?</p>`,
-						options: { classes: ["dialog", "item-piles-auctioneer"] }
+						classes: ["dialog", "item-piles-auctioneer"],
+						yes: { default: true },
+						no: { default: false }
 					});
 					if (!proceed) return;
 				} else {
-					return Dialog.prompt({
-						title: "Cannot Relist Failed Auction",
+					return DialogV2.prompt({
+						window: { title: "Cannot Relist Failed Auction" },
 						content: `<p>You cannot relist this auction, as ${actor.name} cannot afford the deposit of <strong>${duplicatedAuction.depositPrice}</strong> to do so.</p>`,
-						options: { classes: ["dialog", "item-piles-auctioneer"] }
+						classes: ["dialog", "item-piles-auctioneer"]
 					});
 				}
 			} else {
 				if (game.user.isGM) {
 					let ignoreDeposit = false;
-					const proceed = await Dialog.confirm({
-						title: "Relist Failed Auction",
+					const proceed = await DialogV2.confirm({
+						window: { title: "Relist Failed Auction" },
 						content: `
 							<p>By relisting this auction, ${actor.name} must pay <strong>${duplicatedAuction.depositPrice}</strong> - are you sure you want to do this?</p>
 							<p class="dialog-center"><input type="checkbox"><span>Ignore deposit payment</span></p>
 						`,
-						yes: (html) => {
-							ignoreDeposit = html.find("input").is(":checked")
+						classes: ["dialog", "item-piles-auctioneer"],
+						yes: {
+							default: true,
+							callback: (event, button) => {
+								ignoreDeposit = !!button.form?.querySelector("input[type=checkbox]")?.checked;
+								return true;
+							}
 						},
-						options: { classes: ["dialog", "item-piles-auctioneer"] }
+						no: { default: false }
 					});
 					if (!proceed) return;
 					if (!ignoreDeposit) {
 						await lib.removeCurrencies(actor, duplicatedAuction.depositPrice);
 					}
 				} else {
-					const proceed = await Dialog.confirm({
-						title: "Relist Failed Auction",
+					const proceed = await DialogV2.confirm({
+						window: { title: "Relist Failed Auction" },
 						content: `<p>By relisting this auction, ${actor.name} must pay <strong>${duplicatedAuction.depositPrice}</strong> - are you sure you want to do this?</p>`,
-						options: { classes: ["dialog", "item-piles-auctioneer"] }
+						classes: ["dialog", "item-piles-auctioneer"],
+						yes: { default: true },
+						no: { default: false }
 					});
 					if (!proceed) return;
 					await lib.removeCurrencies(actor, duplicatedAuction.depositPrice);

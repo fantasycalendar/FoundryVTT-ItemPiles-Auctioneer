@@ -1,7 +1,7 @@
 {
-  "name": "item-piles",
-  "version": "1.0.0",
-  "description": "A foundry module.",
+  "name": "item-piles-auctioneer",
+  "version": "100.0.0",
+  "description": "This module extends the Item Piles module to add support for an auctioneer NPC where players can buy and sell items among each other.",
   "license": "MIT",
   "private": true,
   "type": "module",
