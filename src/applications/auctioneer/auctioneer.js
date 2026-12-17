@@ -48,6 +48,12 @@ export default class Auctioneer extends SvelteApplication {
 		})
 	}
 
+	/** @override */
+	async close(options = {}) {
+		this.options.resolve?.();
+		return super.close(options);
+	}
+
 	onDropData(data) {
 		return this.store.onDropData(data);
 	}

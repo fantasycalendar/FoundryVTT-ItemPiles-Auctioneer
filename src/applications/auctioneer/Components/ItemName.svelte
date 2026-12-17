@@ -8,16 +8,14 @@
 	const store = getContext("store");
 	const flagStore = store.auctioneerFlags;
 
-	$: canInspectItems = $flagStore.canInspectItem || game.user.isGM;
+	$: canInspectItems = $flagStore.canInspectItems || game.user.isGM;
 
 	const item = auction.item;
 	const quantity = auction.quantity;
 
 	async function previewItem() {
 		if(!canInspectItems) return false;
-		const cls = auction.item._getSheetClass();
-		const sheet = new cls(auction.item, { editable: false })
-		return sheet._render(true);
+		return auction.item.sheet?.render({ force: true });
 	}
 
 	const color = game.modules.get("rarity-colors")?.active && game.modules.get("rarity-colors")?.api

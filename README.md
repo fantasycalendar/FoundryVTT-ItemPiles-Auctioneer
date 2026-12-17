@@ -27,3 +27,25 @@ Like what we've done? Buy us a coffee!
 
 This module allows you to create self-sustained auction houses. Players can create auctions, bid on existing auctions, claim auctions that they have won, renew or renew expired auctions they have created.
 
+## Screenshots
+
+The screenshots come from Foundry VTT 14 with the dnd5e system and Item Piles: D&D 5e, which supplies the currencies shown in the window.
+
+![The Browse tab with three posted auctions](docs/screenshots/auctioneer-browse.png)
+
+*The Browse tab lists every auction in the house with its time left, seller, visibility and price.*
+
+![Creating an auction from the Auctions tab](docs/screenshots/auctioneer-create.png)
+
+*Creating an auction: drop an item in the sidebar, set its duration and prices, then post it.*
+
+![Bidding on a listed auction](docs/screenshots/auctioneer-bid.png)
+
+*Bidding: pick the acting character in the bottom bar, expand an auction and enter the bid.*
+
+## Compatibility
+
+- Foundry VTT v13 and v14 (verified on 14.371).
+- Requires [Item Piles](https://foundryvtt.com/packages/item-piles) 3.0.10 or newer.
+
+The auctioneer window is still a legacy Application V1 application. Foundry deprecated that framework in v13 and will remove it in v16, so the window works on v14 but the interface will have to move to Application V2 before v16.

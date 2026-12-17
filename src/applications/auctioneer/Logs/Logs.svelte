@@ -20,13 +20,11 @@
 	}
 
 	const searchDebounce = foundry.utils.debounce((searchText) => {
+		const parts = searchText.trim().split(/\s+/).filter(part => part.length);
 		allEntries.update(entries => {
-			searchText = searchText.trim();
 			for (const entry of entries) {
-				entry.visible = true;
-				for (const part of searchText.split(" ")) {
-					entry.visible = filterFunction(entry, part) || entry.events.some(innerEntry => filterFunction(innerEntry, part));
-				}
+				entry.visible = !parts.length || parts.every(part => filterFunction(entry, part)
+					|| entry.events?.some(innerEntry => filterFunction(innerEntry, part)));
 			}
 			return entries;
 		});

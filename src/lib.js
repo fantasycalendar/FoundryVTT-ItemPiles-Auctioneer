@@ -18,7 +18,7 @@ export function auctioneerRendered(itemPile) {
 
 export function getActiveApps(id, single = false) {
 	const apps = Object.values(ui.windows).filter(app => {
-		return app.id.startsWith(id) && app._state > Application.RENDER_STATES.CLOSED;
+		return app.id.startsWith(id) && app._state > foundry.appv1.api.Application.RENDER_STATES.CLOSED;
 	});
 	if (single) {
 		return apps?.[0] ?? false;
@@ -294,14 +294,7 @@ export function turnCurrenciesIntoString(currencies, abbreviate = false) {
 }
 
 export function isPriceHigherThan(priceDataA, priceDataB) {
-	if (priceDataA.primary) {
-		return priceDataA.totalPrice >= priceDataB.totalPrice;
-	}
-	const mixedPrices = priceDataB.currencies.map(currencyB => {
-		const currencyA = priceDataA.currencies.find(currencyA => currencyA.id === currencyB.id) ?? { quantity: -Infinity };
-		return [currencyA, currencyB];
-	})
-	return mixedPrices.some(([currencyA, currencyB]) => currencyA.quantity >= currencyB.quantity);
+	return priceDataA.totalPrice >= priceDataB.totalPrice;
 }
 
 const DATE_REGEX = new RegExp("^(\\d+)(\\w+)$", "g")
@@ -413,14 +406,22 @@ export function isResponsibleGM() {
 }
 
 function cleanUserFlags(acc, entry, flagPath) {
-	const userEntries = acc[entry.userId] ?? game.users.get(entry.userId).getFlag(CONSTANTS.MODULE_NAME, flagPath);
-	if (userEntries.length) {
-		const auctionIndex = userEntries.findIndex(userAuction => userAuction.uuid === entry.uuid);
-		userEntries.splice(auctionIndex, 1);
-		acc[entry.userId] = {
-			[`flags.${CONSTANTS.MODULE_NAME}.${flagPath}`]: userEntries
-		};
-	}
+	const flagKey = `flags.${CONSTANTS.MODULE_NAME}.${flagPath}`;
+	const userEntries = foundry.utils.deepClone(
+		acc[entry.userId]?.[flagKey]
+		?? game.users.get(entry.userId)?.getFlag(CONSTANTS.MODULE_NAME, flagPath)
+		?? []
+	);
+	// Bids and buyouts have no uuid, so they must be matched by id; legacy auction entries only have a uuid.
+	const entryIndex = userEntries.findIndex(userEntry => {
+		return entry.id && userEntry.id ? userEntry.id === entry.id : userEntry.uuid === entry.uuid;
+	});
+	if (entryIndex === -1) return acc;
+	userEntries.splice(entryIndex, 1);
+	acc[entry.userId] = {
+		...acc[entry.userId],
+		[flagKey]: userEntries
+	};
 	return acc;
 }
 
@@ -463,7 +464,9 @@ export function getAuctionMigrationData(auctioneer) {
 					? game.itempiles.API.calculateCurrencies(recipientCurrencies, auction.depositPrice, false)
 					: auction.depositPrice || recipientCurrencies;
 			} else if (flags.auctionFee) {
-				const auctionFee = Math.max(0, flags.auctionFee ?? 0);
+				const price = auction.buyoutPrice || auction.startPrice;
+				if (!price) continue;
+				const auctionFee = Math.max(0, Number(flags.auctionFee) || 0);
 				const fee = game.itempiles.API.calculateCurrencies(price, auctionFee / 100);
 				recipientCurrencies = recipientCurrencies
 					? game.itempiles.API.calculateCurrencies(recipientCurrencies, fee, false)
@@ -664,7 +667,7 @@ export function getLogData(auctioneer) {
 
 		// Claimed won buyout
 		// The buyout is claimed, and it was claimed in the past
-		if (buyout.claimed && currentDatetime > buyout.claimed) {
+		if (buyout.claimed && currentDatetime >= buyout.claimedDate) {
 			auctionLogs[buyout.auction.id].events.push({
 				data: buyout,
 				type: "ClaimedBuyoutLog",

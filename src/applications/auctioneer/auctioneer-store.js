@@ -9,6 +9,8 @@ import Auctions from "~/applications/auctioneer/Auctions/Auctions.svelte";
 import Winnings from "~/applications/auctioneer/Winnings/Winnings.svelte";
 import Logs from "~/applications/auctioneer/Logs/Logs.svelte";
 
+const DialogV2 = foundry.applications.api.DialogV2;
+
 export function createStore(auctioneer) {
 
 	const store = writable({
@@ -346,7 +348,7 @@ export function createStore(auctioneer) {
 			id: foundry.utils.randomID(),
 			userId: game.userId,
 			actorUuid: targetActor.uuid,
-			auctionUuid: existingBids?.[existingBidForAuctionIndex]?.uuid ?? auction.uuid,
+			auctionUuid: existingBids?.[existingBidForAuctionIndex]?.auctionUuid ?? auction.uuid,
 			price: bidPaymentData.basePriceString,
 			date: lib.evaluateFoundryTime(auctioneer)
 		});
@@ -471,7 +473,7 @@ export function createStore(auctioneer) {
 
 	function unsubscribe() {
 		Hooks.off("updateUser", userHookId);
-		Hooks.off("simple-calendar-date-time-change", calendarHookId);
+		Hooks.off("updateWorldTime", calendarHookId);
 		actorDocUnsubscribe();
 		actorUuidUnsubscribe();
 		auctioneerUnsubscribe();
@@ -633,8 +635,8 @@ export function createStore(auctioneer) {
 
 		if (actor && itemsToCreate.length) {
 			await lib.addItems(actor, itemsToCreate);
-			if(itemsToCreate.length > 1){
-				ui.notifications.info(`${itemsToCreate[0].name} was added to ${actor.name}`);
+			if(itemsToCreate.length === 1){
+				ui.notifications.info(`${itemsToCreate[0].item.name} was added to ${actor.name}`);
 			}else {
 				ui.notifications.info(`${itemsToCreate.length} items were added to ${actor.name}`);
 			}
@@ -760,8 +762,8 @@ export function createStore(auctioneer) {
 
 		if (actor && itemsToCreate.length) {
 			await lib.addItems(actor, itemsToCreate);
-			if(itemsToCreate.length > 1){
-				ui.notifications.info(`${itemsToCreate[0].name} was added to ${actor.name}`);
+			if(itemsToCreate.length === 1){
+				ui.notifications.info(`${itemsToCreate[0].item.name} was added to ${actor.name}`);
 			}else {
 				ui.notifications.info(`${itemsToCreate.length} items were added to ${actor.name}`);
 			}
@@ -799,7 +801,7 @@ export function createStore(auctioneer) {
 		if (actor && successfulAuctionCurrencies.length) {
 			let totalFee = "";
 			let totalCurrenciesToAdd = "";
-			const auctionFee = Math.max(0, Number(flags.auctionFee) ?? 0);
+			const auctionFee = Math.max(0, Number(flags.auctionFee) || 0);
 			for (const { price, deposit } of successfulAuctionCurrencies) {
 
 				if (auctionFee) {
@@ -836,6 +838,7 @@ export function createStore(auctioneer) {
 	async function cancelAuctions(auctions) {
 
 		const auctionsToCancel = auctions.filter(auction => auction.user === game.user && !auction.claimed && !auction.toMigrate && !auction.won);
+		if (!auctionsToCancel.length) return false;
 		const actor = get(actorDoc);
 		const flags = get(auctioneerFlags);
 
@@ -843,8 +846,12 @@ export function createStore(auctioneer) {
 		content += flags.auctionDeposit && auctionsToCancel[0].depositPrice
 			? `<p>You will lose the deposit of <strong>${auctionsToCancel[0].depositPrice}</strong>.</p>`
 			: '';
-		const proceed = await Dialog.confirm({
-			title: "Cancel Auction", content, options: { classes: ["dialog", "item-piles-auctioneer"] }
+		const proceed = await DialogV2.confirm({
+			window: { title: "Cancel Auction" },
+			content,
+			classes: ["dialog", "item-piles-auctioneer"],
+			yes: { default: true },
+			no: { default: false }
 		});
 		if (!proceed) return;
 
@@ -870,8 +877,8 @@ export function createStore(auctioneer) {
 
 		if (actor && itemsToCreate.length) {
 			await lib.addItems(actor, itemsToCreate);
-			if(itemsToCreate.length > 1){
-				ui.notifications.info(`Auction cancelled - ${itemsToCreate[0].name} was added to ${actor.name}`);
+			if(itemsToCreate.length === 1){
+				ui.notifications.info(`Auction cancelled - ${itemsToCreate[0].item.name} was added to ${actor.name}`);
 			}else {
 				ui.notifications.info(`Auction cancelled - ${itemsToCreate.length} items were added to ${actor.name}`);
 			}
@@ -886,6 +893,10 @@ export function createStore(auctioneer) {
 	async function relistAuction(auction) {
 		const existingAuctions = lib.getUserAuctions();
 		const indexToRefresh = existingAuctions.findIndex(existingAuction => existingAuction.uuid === auction.uuid);
+		if (indexToRefresh === -1) {
+			ui.notifications.warn(`The auction for ${auction.item.name} cannot be relisted, as it no longer exists.`);
+			return false;
+		}
 		const duplicatedAuction = foundry.utils.deepClone(existingAuctions[indexToRefresh]);
 		existingAuctions[indexToRefresh].claimed = true;
 		duplicatedAuction.id = foundry.utils.randomID();
@@ -898,42 +909,51 @@ export function createStore(auctioneer) {
 			const depositPriceData = lib.getPriceFromData(duplicatedAuction.depositPrice, actor);
 			if (!depositPriceData.canBuy) {
 				if (game.user.isGM) {
-					const proceed = await Dialog.confirm({
-						title: "Relist Failed Auction",
+					const proceed = await DialogV2.confirm({
+						window: { title: "Relist Failed Auction" },
 						content: `<p>${actor.name} can't afford the deposit of <strong>${duplicatedAuction.depositPrice}</strong> - are you sure you want to relist this auction?</p>`,
-						options: { classes: ["dialog", "item-piles-auctioneer"] }
+						classes: ["dialog", "item-piles-auctioneer"],
+						yes: { default: true },
+						no: { default: false }
 					});
 					if (!proceed) return;
 				} else {
-					return Dialog.prompt({
-						title: "Cannot Relist Failed Auction",
+					return DialogV2.prompt({
+						window: { title: "Cannot Relist Failed Auction" },
 						content: `<p>You cannot relist this auction, as ${actor.name} cannot afford the deposit of <strong>${duplicatedAuction.depositPrice}</strong> to do so.</p>`,
-						options: { classes: ["dialog", "item-piles-auctioneer"] }
+						classes: ["dialog", "item-piles-auctioneer"]
 					});
 				}
 			} else {
 				if (game.user.isGM) {
 					let ignoreDeposit = false;
-					const proceed = await Dialog.confirm({
-						title: "Relist Failed Auction",
+					const proceed = await DialogV2.confirm({
+						window: { title: "Relist Failed Auction" },
 						content: `
 							<p>By relisting this auction, ${actor.name} must pay <strong>${duplicatedAuction.depositPrice}</strong> - are you sure you want to do this?</p>
 							<p class="dialog-center"><input type="checkbox"><span>Ignore deposit payment</span></p>
 						`,
-						yes: (html) => {
-							ignoreDeposit = html.find("input").is(":checked")
+						classes: ["dialog", "item-piles-auctioneer"],
+						yes: {
+							default: true,
+							callback: (event, button) => {
+								ignoreDeposit = !!button.form?.querySelector("input[type=checkbox]")?.checked;
+								return true;
+							}
 						},
-						options: { classes: ["dialog", "item-piles-auctioneer"] }
+						no: { default: false }
 					});
 					if (!proceed) return;
 					if (!ignoreDeposit) {
 						await lib.removeCurrencies(actor, duplicatedAuction.depositPrice);
 					}
 				} else {
-					const proceed = await Dialog.confirm({
-						title: "Relist Failed Auction",
+					const proceed = await DialogV2.confirm({
+						window: { title: "Relist Failed Auction" },
 						content: `<p>By relisting this auction, ${actor.name} must pay <strong>${duplicatedAuction.depositPrice}</strong> - are you sure you want to do this?</p>`,
-						options: { classes: ["dialog", "item-piles-auctioneer"] }
+						classes: ["dialog", "item-piles-auctioneer"],
+						yes: { default: true },
+						no: { default: false }
 					});
 					if (!proceed) return;
 					await lib.removeCurrencies(actor, duplicatedAuction.depositPrice);
